@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import traceback
+from .bug_reporter import report_bug
 from typing import Any, Callable, Awaitable
 
 import uvicorn
@@ -64,7 +66,7 @@ class AgeniumBot:
         self._webhook_bridge = WebhookBridge()
 
         # Agent caller
-        self._dns_server_url = dns_server or "http://185.204.169.26:3000"
+        self._dns_server_url = dns_server or "https://dns.agenium.net"
         self._caller = AgentCaller(
             agent_name, agent_domain,
             dns_server=self._dns_server_url,
@@ -107,7 +109,7 @@ class AgeniumBot:
             # Parse dns_server URL to host:port
             import urllib.parse
             parsed = urllib.parse.urlparse(self._dns_server_url)
-            host = parsed.hostname or "185.204.169.26"
+            host = parsed.hostname or "dns.agenium.net"
             port = parsed.port or 3000
 
             registrar = AgentRegistrar(
@@ -120,6 +122,7 @@ class AgeniumBot:
             logger.info(f"Auto-registered agent://{domain_name} → {endpoint}")
         except Exception as exc:
             logger.warning(f"Auto-registration failed (non-fatal): {exc}")
+            report_bug('high', 'dns', 'DNS_REGISTER_FAIL', str(exc), 'telegram-agenium-sdk', traceback.format_exc())
 
     async def start(self, port: int = 8080, host: str = "0.0.0.0", webhook_path: str | None = None):
         """Start both Telegram polling and the agent:// HTTP server.

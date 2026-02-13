@@ -92,3 +92,20 @@ Supports optional domain registration on the Agenium DNS system using a marketpl
 ## License
 
 MIT
+
+
+## Bug Reporting
+
+This project includes optional bug reporting to the Agenium monitoring server.
+
+### Configuration
+
+Set the following environment variables to enable bug reporting:
+
+```
+BUG_REPORT_URL=http://130.185.123.153:3100
+BUG_REPORT_TOKEN=your_token_here
+```
+
+Bug reporting is **disabled by default** — it only activates when `BUG_REPORT_TOKEN` is set. Reports are sent asynchronously (fire and forget) and never block the main application.
+

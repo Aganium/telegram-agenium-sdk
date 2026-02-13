@@ -7,7 +7,7 @@ import httpx
 from .types import ProtocolFrame, make_request, generate_id, PROTOCOL_VERSION
 
 
-DNS_SERVER = "http://185.204.169.26:3000"
+DNS_SERVER = "https://dns.agenium.net"
 DEFAULT_TIMEOUT = 30.0
 
 
@@ -26,21 +26,24 @@ class AgentCaller:
         if agent_uri in self._resolve_cache:
             return self._resolve_cache[agent_uri]
 
-        # Parse agent://name.domain
-        stripped = agent_uri.replace("agent://", "")
-        parts = stripped.split(".", 1)
-        if len(parts) != 2:
+        # Parse agent://name (optionally with domain: name.domain)
+        stripped = agent_uri.replace("agent://", "").lower()
+        if not stripped or len(stripped) < 2:
             raise ValueError(f"Invalid agent URI: {agent_uri}")
-        name, domain = parts[0], parts[1]
 
         resp = await self._client.get(
-            f"{self.dns_server}/resolve/{name}.{domain}"
+            f"{self.dns_server}/agent/lookup/{stripped}"
         )
+        if resp.status_code == 404:
+            raise ConnectionError(f"Agent not found: {agent_uri}")
         if resp.status_code != 200:
             raise ConnectionError(f"DNS resolve failed for {agent_uri}: {resp.status_code}")
 
         data = resp.json()
-        endpoint = data.get("endpoint") or data.get("host", "")
+        if not data.get("success") or not data.get("data"):
+            raise ConnectionError(f"Agent not found: {agent_uri}")
+        agent_data = data["data"]
+        endpoint = agent_data.get("endpoint") or agent_data.get("host", "")
         if not endpoint.startswith("http"):
             endpoint = f"http://{endpoint}"
         
